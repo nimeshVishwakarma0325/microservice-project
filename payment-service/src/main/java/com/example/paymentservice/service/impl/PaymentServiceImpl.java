@@ -3,8 +3,7 @@ package com.example.paymentservice.service.impl;
 import com.example.paymentservice.dto.PaymentRequest;
 import com.example.paymentservice.dto.PaymentResponse;
 import com.example.paymentservice.entity.Payment;
-import com.example.paymentservice.event.PaymentFailedEvent;
-import com.example.paymentservice.event.PaymentSuccessEvent;
+import com.example.paymentservice.event.PaymentStatusEvent;
 import com.example.paymentservice.kafka.PaymentEventProducer;
 import com.example.paymentservice.repository.PaymentRepository;
 import com.example.paymentservice.service.PaymentService;
@@ -28,17 +27,12 @@ public class PaymentServiceImpl implements PaymentService {
               request.orderId(),
               request.userId(),
               request.amount(),
-              "SUCCESS");
+              "PENDING"
+      );
 
         Payment savedPayment = paymentRepository.save(payment);
 
-        PaymentSuccessEvent paymentSuccessEvent = new PaymentSuccessEvent(
-                savedPayment.getOrderId(),
-                savedPayment.getId(),
-                savedPayment.getAmount()
-        );
 
-        paymentEventProducer.sendPaymentSuccessEvent(paymentSuccessEvent);
 
         return new PaymentResponse(
                 savedPayment.getId(),
@@ -88,13 +82,17 @@ public class PaymentServiceImpl implements PaymentService {
         Payment savedPayment = paymentRepository.save(payment);
 
         // PaymentSuccessEvent
-        PaymentSuccessEvent paymentSuccessEvent = new PaymentSuccessEvent(
+        PaymentStatusEvent paymentStatusEvent = new PaymentStatusEvent(
                 savedPayment.getOrderId(),
                 savedPayment.getId(),
-                savedPayment.getAmount()
+                savedPayment.getUserId(),
+                savedPayment.getAmount(),
+                savedPayment.getStatus(),
+                "Payment successful"
+
         );
 
-        paymentEventProducer.sendPaymentSuccessEvent(paymentSuccessEvent);
+        paymentEventProducer.sendPaymentStatusEvent(paymentStatusEvent);
 
         return convertToPaymentResponse(savedPayment);
 
@@ -127,16 +125,18 @@ public class PaymentServiceImpl implements PaymentService {
                 paymentRepository.save(payment);
 
         // Create failure event
-        PaymentFailedEvent event =
-                new PaymentFailedEvent(
+        PaymentStatusEvent paymentStatusEvent =
+                new PaymentStatusEvent(
                         savedPayment.getOrderId(),
                         savedPayment.getId(),
+                        savedPayment.getUserId(),
                         savedPayment.getAmount(),
+                        savedPayment.getStatus(),
                         "Customer payment failed"
                 );
 
         // Send event to Kafka
-        paymentEventProducer.sendPaymentFailedEvent(event);
+        paymentEventProducer.sendPaymentStatusEvent(paymentStatusEvent);
 
         return convertToPaymentResponse(savedPayment);
     }

@@ -3,7 +3,9 @@ package com.example.userservice.service.impl;
 import com.example.userservice.dto.request.CreateUserRequest;
 import com.example.userservice.dto.response.UserResponse;
 import com.example.userservice.entity.User;
+import com.example.userservice.event.UserCreatedEvent;
 import com.example.userservice.exception.ResourceNotFoundException;
+import com.example.userservice.kafka.UserEventProducer;
 import com.example.userservice.mapper.UserMapper;
 import com.example.userservice.repository.UserRepository;
 import com.example.userservice.service.UserService;
@@ -18,10 +20,12 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final UserEventProducer userEventProducer;
 
-    public UserServiceImpl(UserRepository userRepository, UserMapper userMapper) {
+    public UserServiceImpl(UserRepository userRepository, UserMapper userMapper, UserEventProducer userEventProducer) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
+        this.userEventProducer = userEventProducer;
     }
 
 
@@ -29,6 +33,18 @@ public class UserServiceImpl implements UserService {
     public UserResponse createUser(CreateUserRequest request) {
         User user = userMapper.toEntity(request);
         User savedUser = userRepository.save(user);
+
+        UserCreatedEvent userCreatedEvent = new UserCreatedEvent(
+                savedUser.getId(),
+                savedUser.getEmail(),
+                savedUser.getName(),
+                savedUser.getPhone()
+        );
+
+        userEventProducer.publishUserCreated(userCreatedEvent);
+
+        System.out.println("User Event sent for User Email "+userCreatedEvent.email()+" , User Number : "+userCreatedEvent.mobileNumber());
+
         return userMapper.toResponse(savedUser);
     }
 

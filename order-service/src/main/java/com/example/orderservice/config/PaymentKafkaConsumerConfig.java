@@ -1,8 +1,7 @@
 package com.example.orderservice.config;
 
 
-import com.example.orderservice.event.PaymentFailedEvent;
-import com.example.orderservice.event.PaymentSuccessEvent;
+import com.example.orderservice.event.PaymentStatusEvent;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.context.annotation.Bean;
@@ -19,8 +18,8 @@ import java.util.Map;
 public class PaymentKafkaConsumerConfig {
 
     @Bean
-    public ConsumerFactory<String, PaymentSuccessEvent>
-    paymentSuccessConsumerFactory() {
+    public ConsumerFactory<String, PaymentStatusEvent>
+    paymentStatusConsumerFactory() {
 
         Map<String, Object> config = new HashMap<>();
 
@@ -51,7 +50,7 @@ public class PaymentKafkaConsumerConfig {
 
         config.put(
                 "spring.json.value.default.type",
-                "com.example.orderservice.event.PaymentSuccessEvent"
+                "com.example.orderservice.event.PaymentStatusEvent"
         );
 
         config.put(
@@ -68,74 +67,17 @@ public class PaymentKafkaConsumerConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, PaymentSuccessEvent>
-    paymentSuccessKafkaListenerContainerFactory() {
+    public ConcurrentKafkaListenerContainerFactory<String, PaymentStatusEvent>
+    paymentStatusKafkaListenerContainerFactory() {
 
-        ConcurrentKafkaListenerContainerFactory<String, PaymentSuccessEvent>
+        ConcurrentKafkaListenerContainerFactory<String, PaymentStatusEvent>
                 factory = new ConcurrentKafkaListenerContainerFactory<>();
 
         factory.setConsumerFactory(
-                paymentSuccessConsumerFactory()
+                paymentStatusConsumerFactory()
         );
 
         return factory;
     }
 
-    @Bean
-    public ConsumerFactory<String, PaymentFailedEvent>
-    paymentFailedConsumerFactory() {
-
-        Map<String, Object> config = new HashMap<>();
-
-        config.put(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
-                "localhost:9092"
-        );
-
-        config.put(
-                ConsumerConfig.GROUP_ID_CONFIG,
-                "order-payment-failed-group"
-        );
-
-        config.put(
-                ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG,
-                StringDeserializer.class
-        );
-
-        config.put(
-                ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG,
-                JacksonJsonDeserializer.class
-        );
-
-        config.put(
-                "spring.json.value.default.type",
-                "com.example.orderservice.event.PaymentFailedEvent"
-        );
-
-        config.put(
-                "spring.json.trusted.packages",
-                "com.example.orderservice.event"
-        );
-
-        config.put(
-                "spring.json.use.type.headers",
-                false
-        );
-
-        return new DefaultKafkaConsumerFactory<>(config);
-    }
-
-    @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, PaymentFailedEvent>
-    paymentFailedKafkaListenerContainerFactory() {
-
-        ConcurrentKafkaListenerContainerFactory<String, PaymentFailedEvent>
-                factory = new ConcurrentKafkaListenerContainerFactory<>();
-
-        factory.setConsumerFactory(
-                paymentFailedConsumerFactory()
-        );
-
-        return factory;
-    }
 }

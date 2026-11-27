@@ -1,7 +1,6 @@
 package com.example.paymentservice.config;
 
-import com.example.paymentservice.event.PaymentFailedEvent;
-import com.example.paymentservice.event.PaymentSuccessEvent;
+import com.example.paymentservice.event.PaymentStatusEvent;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;   //  Kafka doesn't directly send Java objects. It needs to convert Java data into bytes. StringSerializer does.
 import org.springframework.context.annotation.Bean;
@@ -17,7 +16,8 @@ import java.util.Map;
 @Configuration   // tells Spring "This class contains configuration that Spring should use to create objects/beans."
 public class KafkaProducerConfig {
 
-    public ProducerFactory<String, PaymentSuccessEvent> paymentProducerFactory(){
+    @Bean
+    public ProducerFactory<String, PaymentStatusEvent> paymentProducerFactory(){
         // A Producer is responsible for sending messages to Kafka.
         // The ProducerFactory is responsible for creating/configuring those Kafka producers.
 
@@ -42,7 +42,7 @@ public class KafkaProducerConfig {
     }
 
     @Bean
-    public KafkaTemplate<String, PaymentSuccessEvent>   //  KafkaTemplate is the object you actually use in your service to send messages.
+    public KafkaTemplate<String, PaymentStatusEvent>   //  KafkaTemplate is the object you actually use in your service to send messages.
     paymentKafkaTemplate() {
 
         return new KafkaTemplate<>(   // Create a KafkaTemplate and give it the ProducerFactory we configured above.
@@ -50,42 +50,8 @@ public class KafkaProducerConfig {
         );
     }
 
-    @Bean
-    public ProducerFactory<String, PaymentFailedEvent>
-    paymentFailedProducerFactory() {
 
-        Map<String, Object> config = new HashMap<>();
-
-        config.put(
-                ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
-                "localhost:9092"
-        );
-
-        config.put(
-                ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG,
-                StringSerializer.class
-        );
-
-        config.put(
-                ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG,
-                JacksonJsonSerializer.class
-        );
-
-        return new DefaultKafkaProducerFactory<>(config);
-    }
-
-    @Bean
-    public KafkaTemplate<String, PaymentFailedEvent>
-    paymentFailedKafkaTemplate() {
-
-        return new KafkaTemplate<>(
-                paymentFailedProducerFactory()
-        );
-    }
 }
-
-
-
 
 // This file is created because your Payment Service needs to communicate with Kafka,
 // specifically to publish PaymentSuccessEvent objects to Kafka.

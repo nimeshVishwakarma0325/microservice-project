@@ -1,10 +1,11 @@
 package com.example.paymentservice.event;
 
-public record PaymentFailedEvent(
+public record PaymentStatusEvent(
         Long orderId,
         Long paymentId,
+        Long userId,
         Double amount,
-        String reason
-
-        ) {
+        String status,
+        String message
+) {
 }
